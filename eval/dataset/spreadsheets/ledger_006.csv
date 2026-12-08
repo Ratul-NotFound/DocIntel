@@ -1,0 +1,3 @@
+﻿invoice_number;invoice_date;supplier_name;customer_name;description;quantity;unit_price;line_total;subtotal;tax;total;currency
+INV-2026-1093;2026-06-10;Rodriguez-Johnson Ltd;Johnston-Odonnell;Enterprise Support Tier;4;597.25;2389.00;3670.00;293.60;3963.60;USD
+INV-2026-1093;2026-06-10;Rodriguez-Johnson Ltd;Johnston-Odonnell;API Gateway Bandwidth;6;213.50;1281.00;3670.00;293.60;3963.60;USD

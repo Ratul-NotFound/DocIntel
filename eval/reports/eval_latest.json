@@ -1,0 +1,294 @@
+{
+  "metadata": {
+    "run_timestamp_utc": "2026-12-08T15:48:30.328959+00:00",
+    "commit_hash": "87227a71b664ba37189713be1bbc2d40bd2e9ef0",
+    "commit_short": "87227a7",
+    "dataset_version": "1.0.0",
+    "dataset_seed": 42,
+    "dataset_total_documents": 107,
+    "dataset_by_category": {
+      "digital_pdf": 40,
+      "scanned_pdf": 20,
+      "images": 20,
+      "spreadsheets": 15,
+      "edge_cases": 12
+    },
+    "os": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.10",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "cpu_count": 8,
+    "extractor_mode": "RulesFallbackExtractor",
+    "extractor_provider": "rules_fallback",
+    "extractor_model": "deterministic-rules-v1",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "tesseract_available": false,
+    "tesseract_path": null,
+    "tesseract_version": null
+  },
+  "pipeline_outcomes": {
+    "total_documents": 107,
+    "processable_documents": 105,
+    "processable_succeeded": 65,
+    "processable_failed": 40,
+    "document_success_rate": 0.619,
+    "document_failure_rate": 0.381,
+    "negative_test_expected_failures": 2,
+    "negative_test_matched_error_codes": 2,
+    "failure_reasons_by_error_code": {
+      "OCR_ENGINE_UNAVAILABLE": 40,
+      "CORRUPT_FILE": 1,
+      "EMPTY_FILE": 1
+    }
+  },
+  "extraction_metrics": {
+    "evaluated_invoice_count": 67,
+    "overall_exact_accuracy": 0.8507,
+    "overall_tolerance_accuracy": 0.8507,
+    "overall_micro_prf": {
+      "tp": 444,
+      "fp": 57,
+      "fn": 79,
+      "precision": 0.8862,
+      "recall": 0.8489,
+      "f1": 0.8671
+    },
+    "per_field": {
+      "invoice_number": {
+        "exact_accuracy": 0.2687,
+        "tolerance_accuracy": 0.2687,
+        "support": 67,
+        "tp": 18,
+        "fp": 49,
+        "fn": 48,
+        "precision": 0.2687,
+        "recall": 0.2727,
+        "f1": 0.2707
+      },
+      "invoice_date": {
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
+        "support": 67,
+        "tp": 67,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "supplier_name": {
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
+        "support": 67,
+        "tp": 67,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "customer_name": {
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
+        "support": 67,
+        "tp": 67,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "subtotal": {
+        "exact_accuracy": 0.8806,
+        "tolerance_accuracy": 0.8806,
+        "support": 67,
+        "tp": 58,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.8788,
+        "f1": 0.9355
+      },
+      "tax": {
+        "exact_accuracy": 0.9104,
+        "tolerance_accuracy": 0.9104,
+        "support": 67,
+        "tp": 52,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.8966,
+        "f1": 0.9455
+      },
+      "total": {
+        "exact_accuracy": 0.7612,
+        "tolerance_accuracy": 0.7612,
+        "support": 67,
+        "tp": 50,
+        "fp": 8,
+        "fn": 16,
+        "precision": 0.8621,
+        "recall": 0.7576,
+        "f1": 0.8065
+      },
+      "currency": {
+        "exact_accuracy": 0.9851,
+        "tolerance_accuracy": 0.9851,
+        "support": 67,
+        "tp": 65,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9848,
+        "f1": 0.9923
+      }
+    },
+    "line_items": {
+      "tp": 122,
+      "fp": 0,
+      "fn": 16,
+      "precision": 1.0,
+      "recall": 0.8841,
+      "f1": 0.9385
+    }
+  },
+  "validation_metrics": {
+    "injected_error_docs": 9,
+    "injected_error_docs_all_expected_detected": 6,
+    "injected_error_codes_expected": 10,
+    "injected_error_codes_detected": 7,
+    "validation_detection_rate": 0.7,
+    "clean_docs_evaluated": 56,
+    "clean_docs_with_false_positive_errors": 16,
+    "duplicates_expected": 1,
+    "duplicates_caught": 1,
+    "duplicate_detection_rate": 1.0,
+    "cross_doc_pairs_checked": 1,
+    "cross_doc_pairs_caught": 0,
+    "cross_doc_detection_rate": 0.0
+  },
+  "latency_metrics": {
+    "evaluated_docs": 65,
+    "evaluated_pages": 75,
+    "p50_ms_per_doc": 52.474,
+    "p95_ms_per_doc": 89.665,
+    "p50_ms_per_page": 47.705,
+    "p95_ms_per_page": 87.735,
+    "stage_p50_ms": {
+      "ingest_ms": 12.962,
+      "extract_ms": 1.857,
+      "validate_ms": 0.2,
+      "index_ms": 38.675
+    },
+    "stage_p95_ms": {
+      "ingest_ms": 23.283,
+      "extract_ms": 2.649,
+      "validate_ms": 0.446,
+      "index_ms": 62.429
+    }
+  },
+  "ocr_metrics": {
+    "tesseract_available": false,
+    "ocr_word_accuracy": null,
+    "ocr_wer": null,
+    "ocr_skipped_reason": "Tesseract OCR binary not found on PATH in local environment.",
+    "by_degradation": {}
+  },
+  "weakness_examples": [
+    {
+      "doc_id": "digital_pdf_001",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1001'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_002",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1002'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_003",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1003'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_004",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1004'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_005",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1005'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_006",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1006'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_007",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1007'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_008",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1008'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_009",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1009'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_010",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1010'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_011",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1011'"
+      ]
+    },
+    {
+      "doc_id": "digital_pdf_012",
+      "template": "standard_table",
+      "file_format": "pdf",
+      "misses": [
+        "invoice_number: pred='OICE' gt='INV-2026-1012'"
+      ]
+    }
+  ]
+}

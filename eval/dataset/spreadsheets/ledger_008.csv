@@ -1,0 +1,3 @@
+invoice_number;invoice_date;supplier_name;customer_name;description;quantity;unit_price;line_total;subtotal;tax;total;currency
+INV-2026-1095;2026-10-22;Société Générale Tech;Garcia LLC;Document OCR License;7;315.00;2205.00;3050.50;610.10;3660.60;EUR
+INV-2026-1095;2026-10-22;Société Générale Tech;Garcia LLC;Managed Database Cluster;2;422.75;845.50;3050.50;610.10;3660.60;EUR

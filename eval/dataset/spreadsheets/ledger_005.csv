@@ -1,0 +1,3 @@
+﻿invoice_number;invoice_date;supplier_name;customer_name;description;quantity;unit_price;line_total;subtotal;tax;total;currency
+INV-2026-1092;2026-03-21;Jackson-Lawson LLC;Higgins Strickland and Martin;Cloud Compute Hosting;8;638.00;5104.00;5927.50;474.20;6401.70;USD
+INV-2026-1092;2026-03-21;Jackson-Lawson LLC;Higgins Strickland and Martin;Data Pipeline Engineering;6;137.25;823.50;5927.50;474.20;6401.70;USD

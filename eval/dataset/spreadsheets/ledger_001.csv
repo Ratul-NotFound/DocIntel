@@ -1,0 +1,3 @@
+invoice_number,invoice_date,supplier_name,customer_name,description,quantity,unit_price,line_total,subtotal,tax,total,currency
+INV-2026-1088,2026-09-03,Ramirez-Bean Ltd,King-Miller,Storage Archive Volume,1,339.75,339.75,1830.75,146.46,1977.21,USD
+INV-2026-1088,2026-09-03,Ramirez-Bean Ltd,King-Miller,Data Pipeline Engineering,3,497.00,1491.00,1830.75,146.46,1977.21,USD

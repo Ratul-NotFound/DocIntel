@@ -1,0 +1,3 @@
+invoice_number;invoice_date;supplier_name;customer_name;description;quantity;unit_price;line_total;subtotal;tax;total;currency
+INV-2026-1096;2026-05-24;Müller Logistik GmbH;Burke Martinez and Riggs;Compliance Consulting;6;284.00;1704.00;6656.00;1331.20;7987.20;EUR
+INV-2026-1096;2026-05-24;Müller Logistik GmbH;Burke Martinez and Riggs;Enterprise Support Tier;8;619.00;4952.00;6656.00;1331.20;7987.20;EUR

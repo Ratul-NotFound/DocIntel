@@ -17,3 +17,13 @@ Handoff format: `[from -> to] [date] request, reason, acceptance check`.
 - `[A0 -> A5] [2026-12-08] Implement pytest unit/integration suites in backend/tests/, Playwright e2e test, and the >=100-document evaluation generator + runner in eval/ per .agents/rules/50-testing.md. Reason: Measure accuracy, validation recall, OCR quality, and p50/p95 latency on synthetic + sample documents. Acceptance check: pytest -q passes, Playwright e2e passes, and python -m eval.scripts.run_eval writes measured metrics report to eval/reports/.`
 
 - `[A0 -> A6] [2026-12-08] Author README.md, docs/EVALUATION.md, docs/AI_DISCLOSURE.md, and docs/PROMPTS.md once implementation and evaluation numbers are measured. Reason: Document setup, measured metrics, prompts, and AI disclosure accurately from verified runs. Acceptance check: Every claim in README.md and docs/EVALUATION.md maps directly to measured output in eval/reports/.`
+
+---
+
+## QA & Evaluation Bug Reports
+
+- `[A5 -> A3] [2026-12-08] Fix _INV_NUM_RE in backend/app/extraction/fallback.py so standalone headers like "INVOICE", "TAX INVOICE", or "COMMERCIAL INVOICE" do not match as "inv" + "OICE". Reason: Evaluation across 67 non-OCR invoices measured invoice_number exact accuracy at 0.2687 (18/67) because _INV_NUM_RE matched "INV" inside "INVOICE" and captured "OICE", which also caused _split_pages_by_invoice to split 2-page invoices and prevented cross-doc matching on invoice_number. Acceptance check: Require word boundary / label delimiter in _INV_NUM_RE and add regression tests for standalone "INVOICE" headers and 2-page invoices in test_extraction.py.`
+
+- `[A5 -> A3] [2026-12-08] Fix _TOTAL_RE negative lookbehind in backend/app/extraction/fallback.py to exclude hyphenated "Sub-Total:" (e.g., (?<!sub[\s\-])). Reason: Evaluation measured total accuracy at 0.7612 because _TOTAL_RE matched "Total" inside "Sub-Total:" on modern_pipe templates instead of waiting for "Grand Total:". Acceptance check: _TOTAL_RE ignores "Sub-Total" and extracts "Grand Total"; add unit test in test_extraction.py.`
+
+- `[A5 -> A3] [2026-12-08] Allow explicit "Currency: <3-letter code>" labels (e.g., "Currency: ZZZ") to be extracted in RulesFallbackExtractor rather than filtering by _KNOWN_CURRENCIES. Reason: Filtering explicit Currency: labels against _KNOWN_CURRENCIES turns invalid currency codes into currency=None (triggering MISSING_FIELD instead of Rule 4 INVALID_CURRENCY). Acceptance check: Explicit Currency: ZZZ extracts value="ZZZ" and triggers INVALID_CURRENCY during validation.`
