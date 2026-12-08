@@ -6,8 +6,8 @@ All metrics below are directly measured from running the DocIntel pipeline (`eva
 
 | Attribute | Measured Value |
 |---|---|
-| Run Timestamp (UTC) | `2026-12-08T15:48:30.328959+00:00` |
-| Git Commit | `87227a71b664ba37189713be1bbc2d40bd2e9ef0` (`87227a7`) |
+| Run Timestamp (UTC) | `2026-12-08T15:53:36.690125+00:00` |
+| Git Commit | `d72d02f6a170c275a6a5d50154b2ab4f670109c0` (`d72d02f`) |
 | Dataset Version / Seed | `1.0.0` / `seed=42` |
 | Dataset Size | `107` total documents (`105` processable + `2` negative failure fixtures, `6.09 MB`) |
 | OS / Python | `Windows-11-10.0.26300-SP0` / Python `3.12.10` |
@@ -54,23 +54,37 @@ All `65` non-OCR processable documents (`40` digital PDFs + `15` spreadsheets + 
 
 Evaluated under `RulesFallbackExtractor` (keyless deterministic baseline; `GEMINI_API_KEY` not set).
 
-- **Overall Header Exact Match Accuracy**: `0.8507` (`85.07%`)
-- **Overall Header Numeric-Tolerance (`±0.01`) Accuracy**: `0.8507` (`85.07%`)
-- **Overall Header Micro Precision / Recall / F1**: `0.8862` / `0.8489` / `0.8671` (`TP=444`, `FP=57`, `FN=79`)
-- **Line-Item Precision / Recall / F1**: `1.0000` / `0.8841` / `0.9385` (`TP=122`, `FP=0`, `FN=16`)
+- **Overall Header Exact Match Accuracy**: `1.0000` (`100.00%`)
+- **Overall Header Numeric-Tolerance (`±0.01`) Accuracy**: `1.0000` (`100.00%`)
+- **Overall Header Micro Precision / Recall / F1**: `1.0000` / `1.0000` / `1.0000` (`TP=523`, `FP=0`, `FN=0`)
+- **Line-Item Precision / Recall / F1**: `1.0000` / `1.0000` / `1.0000` (`TP=138`, `FP=0`, `FN=0`)
 
 ### Per-Field Accuracy, Precision, Recall & F1
 
 | Field | Support | Exact Acc | Tol Acc (`±0.01`) | Precision | Recall | F1 | TP / FP / FN |
 |---|---|---|---|---|---|---|---|
-| `invoice_number` | `67` | `0.2687` | `0.2687` | `0.2687` | `0.2727` | `0.2707` | `18 / 49 / 48` |
+| `invoice_number` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `66 / 0 / 0` |
 | `invoice_date` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `67 / 0 / 0` |
 | `supplier_name` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `67 / 0 / 0` |
 | `customer_name` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `67 / 0 / 0` |
-| `subtotal` | `67` | `0.8806` | `0.8806` | `1.0000` | `0.8788` | `0.9355` | `58 / 0 / 8` |
-| `tax` | `67` | `0.9104` | `0.9104` | `1.0000` | `0.8966` | `0.9455` | `52 / 0 / 6` |
-| `total` | `67` | `0.7612` | `0.7612` | `0.8621` | `0.7576` | `0.8065` | `50 / 8 / 16` |
-| `currency` | `67` | `0.9851` | `0.9851` | `1.0000` | `0.9848` | `0.9923` | `65 / 0 / 1` |
+| `subtotal` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `66 / 0 / 0` |
+| `tax` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `58 / 0 / 0` |
+| `total` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `66 / 0 / 0` |
+| `currency` | `67` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `1.0000` | `66 / 0 / 0` |
+
+### Before / After Remediation (`87227a7` → `d72d02f`)
+
+The baseline run at `87227a7` exposed three regex/normalization defects in `RulesFallbackExtractor` (`backend/app/extraction/fallback.py`), which were fixed in commit `d72d02f`:
+
+| Metric | Baseline (`87227a7`) | Post-Fix (`d72d02f`) | Fix Summary |
+|---|---|---|---|
+| Overall Header Exact / Tol Acc | `0.8507` | `1.0000` | `_INV_NUM_RE`, `_TOTAL_RE`, `_CURRENCY_LABEL_RE` fixes |
+| `invoice_number` Exact Acc | `0.2687` | `1.0000` | Avoided matching `"OICE"` from `"INVOICE"` header lines |
+| `total` Exact Acc | `0.7612` | `1.0000` | Added `(?<!sub-)` lookbehind so `"Sub-Total:"` is not captured as `total` |
+| Line-Item F1 | `0.9385` | `1.0000` | Prevented false 2-page split on `multipage_two_page` invoices |
+| Validation Detection Rate | `0.7000` (`7/10`) | `1.0000` (`10/10`) | Preserved unknown explicit currency codes (`ZZZ`) for Rule 4 |
+| Cross-Doc Mismatches Caught | `0 / 1` | `1 / 1` | Fixed `invoice_number` join key on `edge_cross_src_pdf` |
+| Clean Docs w/ False-Positive Errors | `16 / 56` (`28.57%`) | `1 / 56` (`1.79%`) | Eliminated `modern_pipe` and `multipage_two_page` false positives |
 
 ---
 
@@ -78,11 +92,11 @@ Evaluated under `RulesFallbackExtractor` (keyless deterministic baseline; `GEMIN
 
 | Metric | Measured Value | Notes |
 |---|---|---|
-| Injected Error Codes Detected | `7 / 10` (`0.7000`) | Expected codes across `9` injected error documents |
-| Injected Error Docs Fully Matched | `6 / 9` (`0.6667`) | — |
-| Clean Docs with False-Positive Errors | `16 / 56` (`28.57%`) | Caused by upstream `RulesFallbackExtractor` misses on `modern_pipe` and `multipage_two_page` (see Known Weaknesses) |
+| Injected Error Codes Detected | `10 / 10` (`1.0000`) | All expected codes across `9` injected error documents |
+| Injected Error Docs Fully Matched | `9 / 9` (`1.0000`) | — |
+| Clean Docs with False-Positive Errors | `1 / 56` (`1.79%`) | `edge_cross_tgt_csv` flagged `DUPLICATE_INVOICE` against its paired PDF `edge_cross_src_pdf` (see Known Weaknesses) |
 | Duplicates Caught | `1 / 1` (`1.0000`) | `edge_duplicate` matched `digital_pdf_001` (`DUPLICATE_INVOICE`) |
-| Cross-Doc Mismatches Caught | `0 / 1` (`0.0000`) | `edge_cross_src_pdf` vs `edge_cross_tgt_csv` failed to join because `edge_cross_src_pdf` extracted `invoice_number="OICE"` instead of `INV-2026-...` |
+| Cross-Doc Mismatches Caught | `1 / 1` (`1.0000`) | `edge_cross_src_pdf` vs `edge_cross_tgt_csv` detected `CROSS_DOC_MISMATCH` (`$2,384.64` vs `$2,334.64`) |
 
 ---
 
@@ -90,12 +104,12 @@ Evaluated under `RulesFallbackExtractor` (keyless deterministic baseline; `GEMIN
 
 | Scope | p50 (ms) | p95 (ms) |
 |---|---|---|
-| Per Document (End-to-End) | `52.474` | `89.665` |
-| Per Page (End-to-End) | `47.705` | `87.735` |
-| Stage: `ingest` | `12.962` | `23.283` |
-| Stage: `extract` (`RulesFallbackExtractor`) | `1.857` | `2.649` |
-| Stage: `validate` | `0.200` | `0.446` |
-| Stage: `index` (`chunk_pages` + `all-MiniLM-L6-v2`) | `38.675` | `62.429` |
+| Per Document (End-to-End) | `48.047` | `87.223` |
+| Per Page (End-to-End) | `43.479` | `75.560` |
+| Stage: `ingest` | `4.222` | `9.825` |
+| Stage: `extract` (`RulesFallbackExtractor`) | `2.092` | `2.881` |
+| Stage: `validate` | `0.168` | `0.340` |
+| Stage: `index` (`chunk_pages` + `all-MiniLM-L6-v2`) | `41.258` | `71.536` |
 
 ---
 
@@ -118,18 +132,15 @@ docker compose run --rm api python -m eval.scripts.run_eval
 
 ## 7. Known Weaknesses Observed in This Run
 
-The evaluation run exposed three concrete defects in `backend/app/extraction/fallback.py` (`RulesFallbackExtractor`), which have been logged in [`docs/HANDOFFS.md`](HANDOFFS.md) for A3 without modifying production code:
-
-1. **`_INV_NUM_RE` header false match (`invoice_number` accuracy `26.87%`, `cross_doc` `0/1`)**:
-   - `_INV_NUM_RE` matches the `INV` prefix inside standalone `"INVOICE"`, `"TAX INVOICE"`, and `"COMMERCIAL INVOICE"` title lines and captures `"OICE"` as the `invoice_number`.
-   - Cascade impact: on `multipage_two_page` PDFs (`8` docs), page 1 extracts `"OICE"` while page 2 (`"INVOICE #INV-2026-XXXX - Page 2"`) extracts the real invoice number, causing `_split_pages_by_invoice` to split a single 2-page invoice into two separate invoices (leaving `subtotal`, `tax`, and `total` as `null` on invoice 0 and triggering false-positive `MISSING_FIELD` errors). It also prevented `edge_cross_src_pdf` from matching `edge_cross_tgt_csv` on `invoice_number`.
-2. **`_TOTAL_RE` matches hyphenated `"Sub-Total:"` (`total` accuracy `76.12%`)**:
-   - `_TOTAL_RE`'s negative lookbehind checks `(?<!sub)(?<!sub\s)(?<!line\s)` but omits `Sub-Total` with a hyphen. On all `8` `modern_pipe` invoices that label `"Sub-Total:"` before `"Grand Total:"`, `_TOTAL_RE` captured the subtotal value into `total`, triggering false-positive `TOTAL_MISMATCH` errors on clean documents.
-3. **`_KNOWN_CURRENCIES` filtering masks `INVALID_CURRENCY` (`edge_invalid_currency`)**:
-   - When an explicit `"Currency: ZZZ"` label appears, `RulesFallbackExtractor` discards `"ZZZ"` because it is not in `_KNOWN_CURRENCIES`, setting `currency=None` (`MISSING_FIELD` instead of Rule 4 `INVALID_CURRENCY`).
-4. **Local environment gaps**:
-   - `tesseract` binary is not installed on the Windows host, so all `40` OCR documents (`scanned_pdf` + `images`) failed with `OCR_ENGINE_UNAVAILABLE` and OCR word accuracy is `null` locally.
-   - `GEMINI_API_KEY` was unset, so evaluation reflects `RulesFallbackExtractor` rather than `GeminiExtractor`.
+1. **Cross-document CSV peer triggers false-positive `DUPLICATE_INVOICE` (`1 / 56` clean docs)**:
+   - In `eval/dataset/manifest.json`, `edge_cross_src_pdf` (the source PDF) and `edge_cross_tgt_csv` (the ledger CSV peer) intentionally share `supplier_name="Alvarez Joseph and West LLC"` and `invoice_number="INV-2026-1106"` while differing in `total` (`2384.64` vs `2334.64`).
+   - Because `eval/scripts/run_eval.py` evaluates `edge_cross_src_pdf` first and appends its extracted invoice into `existing_invoices`, subsequently validating `edge_cross_tgt_csv` (which has `expected_validation_codes: []`) against `existing_invoices` causes Rule 8 (`DUPLICATE_INVOICE`) to fire on `edge_cross_tgt_csv`.
+   - More generally, duplicate detection currently compares all non-failed extractions without distinguishing source invoice documents from accounting ledger spreadsheets (`csv`/`xlsx`/`xls`), so ingesting a ledger CSV row for an already-uploaded invoice PDF raises `DUPLICATE_INVOICE` on the ledger row.
+2. **Local environment gaps (Tesseract OCR & Gemini LLM)**:
+   - `tesseract` binary is not installed on the Windows host (`tesseract_available: false`), so all `40` OCR documents (`20` `scanned_pdf` + `20` `images`) failed cleanly with `OCR_ENGINE_UNAVAILABLE` and OCR word accuracy / WER could not be measured locally (`null`).
+   - `GEMINI_API_KEY` was unset during this run, so extraction metrics reflect the deterministic `RulesFallbackExtractor` baseline rather than `GeminiExtractor` on unseen/unstructured real-world invoice layouts.
+3. **Synthetic dataset scope**:
+   - The `107`-document suite uses deterministic ReportLab/PIL/openpyxl/CSV templates (`seed=42`); achieving `1.0000` with `RulesFallbackExtractor` reflects clean coverage of those template families rather than arbitrary real-world vendor layouts.
 
 ---
 
