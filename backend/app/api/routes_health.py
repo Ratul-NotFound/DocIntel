@@ -131,8 +131,8 @@ def metrics_endpoint(
             documents_by_status=snapshot["documents_by_status"],
             pages_processed_by_method=snapshot["pages_processed_by_method"],
             validation_issues_by_code=snapshot["validation_issues_by_code"],
-            llm_cache_hits=0,
-            llm_cache_misses=0,
+            llm_cache_hits=snapshot["llm_cache_hits"],
+            llm_cache_misses=snapshot["llm_cache_misses"],
         )
         return JSONResponse(status_code=200, content=payload.model_dump(mode="json"))
 
@@ -142,6 +142,50 @@ def metrics_endpoint(
     ]
     for doc_status, count in sorted(snapshot["documents_by_status"].items()):
         lines.append(f'docintel_documents_total{{status="{doc_status}"}} {count}')
+
+    lines.extend(
+        [
+            "# HELP docintel_queue_documents Current document counts in queue/review/error states.",
+            "# TYPE docintel_queue_documents gauge",
+        ]
+    )
+    for queue_state, count in sorted(snapshot["queue_stats"].items()):
+        lines.append(f'docintel_queue_documents{{state="{queue_state}"}} {count}')
+
+    lines.extend(
+        [
+            "# HELP docintel_processing_duration_seconds Processing duration summary by stage.",
+            "# TYPE docintel_processing_duration_seconds summary",
+        ]
+    )
+    for stage, stats in sorted(snapshot["stage_durations_ms"].items()):
+        p50_sec = round(float(stats["p50_ms"]) / 1000.0, 6)
+        p95_sec = round(float(stats["p95_ms"]) / 1000.0, 6)
+        sum_sec = round(float(stats["sum_ms"]) / 1000.0, 6)
+        lines.append(
+            f'docintel_processing_duration_seconds{{stage="{stage}",quantile="0.5"}} {p50_sec}'
+        )
+        lines.append(
+            f'docintel_processing_duration_seconds{{stage="{stage}",quantile="0.95"}} {p95_sec}'
+        )
+        lines.append(f'docintel_processing_duration_seconds_sum{{stage="{stage}"}} {sum_sec}')
+        lines.append(
+            f'docintel_processing_duration_seconds_count{{stage="{stage}"}} {stats["count"]}'
+        )
+
+    lines.extend(
+        [
+            "# HELP docintel_processing_duration_ms Processing duration percentiles (ms) by stage.",
+            "# TYPE docintel_processing_duration_ms gauge",
+        ]
+    )
+    for stage, stats in sorted(snapshot["stage_durations_ms"].items()):
+        lines.append(
+            f'docintel_processing_duration_ms{{stage="{stage}",quantile="0.5"}} {stats["p50_ms"]}'
+        )
+        lines.append(
+            f'docintel_processing_duration_ms{{stage="{stage}",quantile="0.95"}} {stats["p95_ms"]}'
+        )
 
     lines.extend(
         [
@@ -166,12 +210,21 @@ def metrics_endpoint(
 
     lines.extend(
         [
+            "# HELP docintel_document_errors_total Failed documents grouped by error_code.",
+            "# TYPE docintel_document_errors_total gauge",
+        ]
+    )
+    for err_code, count in sorted(snapshot["error_codes"].items()):
+        lines.append(f'docintel_document_errors_total{{error_code="{err_code}"}} {count}')
+
+    lines.extend(
+        [
             "# HELP docintel_llm_cache_hits_total Total LLM cache hits.",
             "# TYPE docintel_llm_cache_hits_total counter",
-            "docintel_llm_cache_hits_total 0",
+            f"docintel_llm_cache_hits_total {snapshot['llm_cache_hits']}",
             "# HELP docintel_llm_cache_misses_total Total LLM cache misses.",
             "# TYPE docintel_llm_cache_misses_total counter",
-            "docintel_llm_cache_misses_total 0",
+            f"docintel_llm_cache_misses_total {snapshot['llm_cache_misses']}",
         ]
     )
     return PlainTextResponse(

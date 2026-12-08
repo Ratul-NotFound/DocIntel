@@ -11,10 +11,18 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.exceptions import AppError, DocumentNotFoundError, ValidationError
-from app.core.schemas.common import DocumentStatus
+from app.core.exceptions import (
+    AppError,
+    DocumentNotFoundError,
+    InvalidStateTransitionError,
+    PageNotFoundError,
+    ValidationError,
+)
+from app.core.schemas.common import DocumentStatus, ExtractionMethod, PageStatus
 from app.core.schemas.documents import (
+    BulkReprocessResponse,
     DocumentDetailResponse,
+    DocumentPageResponse,
     DocumentSortField,
     DocumentStatusResponse,
     DocumentSummary,
@@ -22,10 +30,16 @@ from app.core.schemas.documents import (
     DocumentUploadResponse,
     PaginatedDocumentsResponse,
     RejectedFileItem,
+    ReprocessResponse,
+    ReviewQueueItem,
+    ReviewQueueResponse,
 )
+from app.core.schemas.extractions import ValidationIssueSchema
 from app.core.security import save_upload_stream
 from app.core.state_machine import DocumentStateMachine
-from app.db.repositories.documents import DocumentRepository
+from app.db.repositories.documents import SPREADSHEET_MIME_TYPES, DocumentRepository
+from app.pipeline import UnsupportedTypeError as PipelineUnsupportedTypeError
+from app.pipeline import render_page_png
 from app.services.worker_tasks import process_document_task
 
 logger = logging.getLogger(__name__)
@@ -252,4 +266,165 @@ class DocumentService:
             error_code=doc.error_code,
             error_message=doc.error_message,
             updated_at=doc.updated_at,
+        )
+
+    def get_document_page(self, document_id: UUID, page_number: int) -> DocumentPageResponse:
+        """Return metadata, extracted text, OCR confidence, and image URL for a page."""
+        doc = self._repo.get_by_id(document_id)
+        if doc is None:
+            raise DocumentNotFoundError(
+                f"Document {document_id} was not found.",
+                details={"document_id": str(document_id)},
+            )
+        page = self._repo.get_page(document_id, page_number)
+        if page is None:
+            raise PageNotFoundError(
+                f"Page {page_number} of document {document_id} was not found.",
+                details={"document_id": str(document_id), "page_number": page_number},
+            )
+        has_image = (
+            page.method != ExtractionMethod.SPREADSHEET.value
+            and doc.mime_type not in SPREADSHEET_MIME_TYPES
+        )
+        image_url = (
+            f"/api/v1/documents/{document_id}/pages/{page.page_number}/image" if has_image else None
+        )
+        return DocumentPageResponse(
+            id=page.id,
+            document_id=page.document_id,
+            page_number=page.page_number,
+            status=PageStatus(page.status),
+            method=ExtractionMethod(page.method) if page.method else None,
+            ocr_confidence=float(page.ocr_confidence) if page.ocr_confidence is not None else None,
+            low_quality=page.low_quality,
+            text_content=page.text_content,
+            image_url=image_url,
+            sheet_name=page.sheet_name,
+            metadata=page.metadata_json,
+            error_code=page.error_code,
+            duration_ms=page.duration_ms,
+        )
+
+    def get_page_image(self, document_id: UUID, page_number: int) -> bytes:
+        """Return rendered PNG bytes for a 1-based PDF or image/TIFF page."""
+        doc = self._repo.get_by_id(document_id)
+        if doc is None:
+            raise DocumentNotFoundError(
+                f"Document {document_id} was not found.",
+                details={"document_id": str(document_id)},
+            )
+        page = self._repo.get_page(document_id, page_number)
+        if page is None:
+            raise PageNotFoundError(
+                f"Page {page_number} of document {document_id} was not found.",
+                details={"document_id": str(document_id), "page_number": page_number},
+            )
+        if (
+            page.method == ExtractionMethod.SPREADSHEET.value
+            or doc.mime_type in SPREADSHEET_MIME_TYPES
+        ):
+            raise ValidationError(
+                "Spreadsheet documents do not have rendered page images.",
+                details={"document_id": str(document_id), "page_number": page_number},
+            )
+
+        if page.image_path:
+            cached_path = Path(page.image_path)
+            if cached_path.is_file():
+                return cached_path.read_bytes()
+
+        try:
+            return render_page_png(doc.storage_path, page_number)
+        except PipelineUnsupportedTypeError as exc:
+            raise ValidationError(
+                exc.message,
+                details={"document_id": str(document_id), "page_number": page_number},
+            ) from exc
+        except (IndexError, FileNotFoundError) as exc:
+            raise PageNotFoundError(
+                f"Page image {page_number} of document {document_id} was not found.",
+                details={"document_id": str(document_id), "page_number": page_number},
+            ) from exc
+
+    def get_review_queue(
+        self,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+        sort: str = "created_at:asc",
+    ) -> ReviewQueueResponse:
+        """Return paginated documents in needs_review status with top validation issues."""
+        rows, total = self._repo.list_review_queue(limit=limit, offset=offset, sort=sort)
+        items = [
+            ReviewQueueItem(
+                id=row.document.id,
+                filename=row.document.filename,
+                supplier_name=row.supplier_name,
+                invoice_number=row.invoice_number,
+                invoice_date=row.invoice_date,
+                total=row.total,
+                currency=row.currency,
+                error_issue_count=row.error_issue_count,
+                warning_issue_count=row.warning_issue_count,
+                top_issues=[
+                    ValidationIssueSchema.model_validate(issue) for issue in row.top_issues
+                ],
+                created_at=row.document.created_at,
+            )
+            for row in rows
+        ]
+        return ReviewQueueResponse(items=items, total=total, limit=limit, offset=offset)
+
+    def reprocess_document(self, document_id: UUID) -> ReprocessResponse:
+        """Re-enqueue a failed document (failed -> queued)."""
+        doc = self._repo.get_by_id(document_id)
+        if doc is None:
+            raise DocumentNotFoundError(
+                f"Document {document_id} was not found.",
+                details={"document_id": str(document_id)},
+            )
+        if doc.status != DocumentStatus.FAILED.value:
+            raise InvalidStateTransitionError(
+                f"Document {document_id} is in status '{doc.status}'; only 'failed' documents "
+                "can be reprocessed.",
+                details={"document_id": str(document_id), "status": doc.status},
+            )
+
+        doc.pages_done = 0
+        DocumentStateMachine.transition(
+            self._db,
+            doc,
+            DocumentStatus.QUEUED,
+            stage="reprocess_enqueue",
+        )
+        self._db.commit()
+        self._db.refresh(doc)
+
+        task_id = self._enqueue_fn(doc.id)
+        return ReprocessResponse(
+            id=doc.id,
+            status=DocumentStatus(doc.status),
+            task_id=task_id,
+        )
+
+    def reprocess_failed(self, document_ids: list[UUID] | None = None) -> BulkReprocessResponse:
+        """Re-enqueue all failed documents (or a selected subset)."""
+        failed_docs = self._repo.list_failed(document_ids=document_ids)
+        enqueued_ids: list[UUID] = []
+
+        for doc in failed_docs:
+            doc.pages_done = 0
+            DocumentStateMachine.transition(
+                self._db,
+                doc,
+                DocumentStatus.QUEUED,
+                stage="bulk_reprocess_enqueue",
+            )
+            self._db.commit()
+            self._enqueue_fn(doc.id)
+            enqueued_ids.append(doc.id)
+
+        return BulkReprocessResponse(
+            enqueued_count=len(enqueued_ids),
+            document_ids=enqueued_ids,
         )

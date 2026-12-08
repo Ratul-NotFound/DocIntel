@@ -11,6 +11,8 @@ from app.core.config import Settings, get_settings
 from app.core.security import RedisRateLimiter, verify_api_key
 from app.db.session import create_session
 from app.services.document_service import DocumentService
+from app.services.extraction_service import ExtractionService
+from app.services.search_service import SearchService
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -77,3 +79,19 @@ def get_document_service(
 ) -> DocumentService:
     """Construct DocumentService for route handlers."""
     return DocumentService(db=db, settings=settings)
+
+
+def get_extraction_service(
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> ExtractionService:
+    """Construct ExtractionService for route handlers."""
+    return ExtractionService(db=db, settings=settings)
+
+
+def get_search_service(
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SearchService:
+    """Construct SearchService for route handlers."""
+    return SearchService(db=db, settings=settings)

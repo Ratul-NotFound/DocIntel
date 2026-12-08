@@ -1,18 +1,22 @@
-"""Document upload, listing, detail, and status polling API routes."""
+"""Document upload, listing, detail, status polling, pages, and reprocessing API routes."""
 
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, Path, Query, Response, UploadFile, status
 
 from app.api.deps import get_document_service, rate_limit_upload, require_api_key
 from app.core.schemas.common import DocumentStatus
 from app.core.schemas.documents import (
+    BulkReprocessRequest,
+    BulkReprocessResponse,
     DocumentDetailResponse,
+    DocumentPageResponse,
     DocumentSortField,
     DocumentStatusResponse,
     DocumentUploadResponse,
     PaginatedDocumentsResponse,
+    ReprocessResponse,
 )
 from app.services.document_service import DocumentService, UploadFileInput
 
@@ -100,3 +104,58 @@ def get_document_status(
 ) -> DocumentStatusResponse:
     """Return lightweight document processing status and percentage progress."""
     return service.get_document_status(document_id)
+
+
+@router.get(
+    "/{document_id}/pages/{page_number}",
+    status_code=status.HTTP_200_OK,
+    response_model=DocumentPageResponse,
+)
+def get_document_page(
+    document_id: UUID,
+    page_number: int = Path(..., ge=1),
+    service: DocumentService = Depends(get_document_service),
+) -> DocumentPageResponse:
+    """Return extracted text, method, OCR confidence, and image URL for a 1-based page."""
+    return service.get_document_page(document_id, page_number)
+
+
+@router.get(
+    "/{document_id}/pages/{page_number}/image",
+    status_code=status.HTTP_200_OK,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def get_document_page_image(
+    document_id: UUID,
+    page_number: int = Path(..., ge=1),
+    service: DocumentService = Depends(get_document_service),
+) -> Response:
+    """Render and return the PNG preview image for a 1-based PDF or image page."""
+    png_bytes = service.get_page_image(document_id, page_number)
+    return Response(content=png_bytes, media_type="image/png")
+
+
+@router.post(
+    "/reprocess-failed",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=BulkReprocessResponse,
+)
+def reprocess_failed_documents(
+    payload: BulkReprocessRequest = Body(default_factory=BulkReprocessRequest),
+    service: DocumentService = Depends(get_document_service),
+) -> BulkReprocessResponse:
+    """Re-enqueue all failed documents or a selected subset."""
+    return service.reprocess_failed(document_ids=payload.document_ids)
+
+
+@router.post(
+    "/{document_id}/reprocess",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=ReprocessResponse,
+)
+def reprocess_document(
+    document_id: UUID,
+    service: DocumentService = Depends(get_document_service),
+) -> ReprocessResponse:
+    """Re-enqueue a failed document for processing."""
+    return service.reprocess_document(document_id)
