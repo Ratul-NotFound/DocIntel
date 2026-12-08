@@ -61,7 +61,7 @@ For full details, see [ARCHITECTURE.md](docs/ARCHITECTURE.md), [SCHEMA.md](docs/
 Requires Docker and Docker Compose. Runs cleanly without a Gemini API key (defaults to `RulesFallbackExtractor`).
 
 ```bash
-git clone <repository-url> docintel
+git clone https://github.com/Ratul-NotFound/DocIntel.git docintel
 cd docintel
 cp .env.example .env
 docker compose up --build
