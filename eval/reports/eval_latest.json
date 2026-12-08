@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "run_timestamp_utc": "2026-12-08T15:48:30.328959+00:00",
-    "commit_hash": "87227a71b664ba37189713be1bbc2d40bd2e9ef0",
-    "commit_short": "87227a7",
+    "run_timestamp_utc": "2026-12-08T15:53:36.690125+00:00",
+    "commit_hash": "d72d02f6a170c275a6a5d50154b2ab4f670109c0",
+    "commit_short": "d72d02f",
     "dataset_version": "1.0.0",
     "dataset_seed": 42,
     "dataset_total_documents": 107,
@@ -42,27 +42,27 @@
   },
   "extraction_metrics": {
     "evaluated_invoice_count": 67,
-    "overall_exact_accuracy": 0.8507,
-    "overall_tolerance_accuracy": 0.8507,
+    "overall_exact_accuracy": 1.0,
+    "overall_tolerance_accuracy": 1.0,
     "overall_micro_prf": {
-      "tp": 444,
-      "fp": 57,
-      "fn": 79,
-      "precision": 0.8862,
-      "recall": 0.8489,
-      "f1": 0.8671
+      "tp": 523,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
     },
     "per_field": {
       "invoice_number": {
-        "exact_accuracy": 0.2687,
-        "tolerance_accuracy": 0.2687,
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
         "support": 67,
-        "tp": 18,
-        "fp": 49,
-        "fn": 48,
-        "precision": 0.2687,
-        "recall": 0.2727,
-        "f1": 0.2707
+        "tp": 66,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
       },
       "invoice_date": {
         "exact_accuracy": 1.0,
@@ -98,92 +98,92 @@
         "f1": 1.0
       },
       "subtotal": {
-        "exact_accuracy": 0.8806,
-        "tolerance_accuracy": 0.8806,
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
+        "support": 67,
+        "tp": 66,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "tax": {
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
         "support": 67,
         "tp": 58,
         "fp": 0,
-        "fn": 8,
+        "fn": 0,
         "precision": 1.0,
-        "recall": 0.8788,
-        "f1": 0.9355
-      },
-      "tax": {
-        "exact_accuracy": 0.9104,
-        "tolerance_accuracy": 0.9104,
-        "support": 67,
-        "tp": 52,
-        "fp": 0,
-        "fn": 6,
-        "precision": 1.0,
-        "recall": 0.8966,
-        "f1": 0.9455
+        "recall": 1.0,
+        "f1": 1.0
       },
       "total": {
-        "exact_accuracy": 0.7612,
-        "tolerance_accuracy": 0.7612,
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
         "support": 67,
-        "tp": 50,
-        "fp": 8,
-        "fn": 16,
-        "precision": 0.8621,
-        "recall": 0.7576,
-        "f1": 0.8065
+        "tp": 66,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
       },
       "currency": {
-        "exact_accuracy": 0.9851,
-        "tolerance_accuracy": 0.9851,
+        "exact_accuracy": 1.0,
+        "tolerance_accuracy": 1.0,
         "support": 67,
-        "tp": 65,
+        "tp": 66,
         "fp": 0,
-        "fn": 1,
+        "fn": 0,
         "precision": 1.0,
-        "recall": 0.9848,
-        "f1": 0.9923
+        "recall": 1.0,
+        "f1": 1.0
       }
     },
     "line_items": {
-      "tp": 122,
+      "tp": 138,
       "fp": 0,
-      "fn": 16,
+      "fn": 0,
       "precision": 1.0,
-      "recall": 0.8841,
-      "f1": 0.9385
+      "recall": 1.0,
+      "f1": 1.0
     }
   },
   "validation_metrics": {
     "injected_error_docs": 9,
-    "injected_error_docs_all_expected_detected": 6,
+    "injected_error_docs_all_expected_detected": 9,
     "injected_error_codes_expected": 10,
-    "injected_error_codes_detected": 7,
-    "validation_detection_rate": 0.7,
+    "injected_error_codes_detected": 10,
+    "validation_detection_rate": 1.0,
     "clean_docs_evaluated": 56,
-    "clean_docs_with_false_positive_errors": 16,
+    "clean_docs_with_false_positive_errors": 1,
     "duplicates_expected": 1,
     "duplicates_caught": 1,
     "duplicate_detection_rate": 1.0,
     "cross_doc_pairs_checked": 1,
-    "cross_doc_pairs_caught": 0,
-    "cross_doc_detection_rate": 0.0
+    "cross_doc_pairs_caught": 1,
+    "cross_doc_detection_rate": 1.0
   },
   "latency_metrics": {
     "evaluated_docs": 65,
     "evaluated_pages": 75,
-    "p50_ms_per_doc": 52.474,
-    "p95_ms_per_doc": 89.665,
-    "p50_ms_per_page": 47.705,
-    "p95_ms_per_page": 87.735,
+    "p50_ms_per_doc": 48.047,
+    "p95_ms_per_doc": 87.223,
+    "p50_ms_per_page": 43.479,
+    "p95_ms_per_page": 75.56,
     "stage_p50_ms": {
-      "ingest_ms": 12.962,
-      "extract_ms": 1.857,
-      "validate_ms": 0.2,
-      "index_ms": 38.675
+      "ingest_ms": 4.222,
+      "extract_ms": 2.092,
+      "validate_ms": 0.168,
+      "index_ms": 41.258
     },
     "stage_p95_ms": {
-      "ingest_ms": 23.283,
-      "extract_ms": 2.649,
-      "validate_ms": 0.446,
-      "index_ms": 62.429
+      "ingest_ms": 9.825,
+      "extract_ms": 2.881,
+      "validate_ms": 0.34,
+      "index_ms": 71.536
     }
   },
   "ocr_metrics": {
@@ -193,102 +193,5 @@
     "ocr_skipped_reason": "Tesseract OCR binary not found on PATH in local environment.",
     "by_degradation": {}
   },
-  "weakness_examples": [
-    {
-      "doc_id": "digital_pdf_001",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1001'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_002",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1002'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_003",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1003'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_004",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1004'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_005",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1005'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_006",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1006'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_007",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1007'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_008",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1008'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_009",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1009'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_010",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1010'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_011",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1011'"
-      ]
-    },
-    {
-      "doc_id": "digital_pdf_012",
-      "template": "standard_table",
-      "file_format": "pdf",
-      "misses": [
-        "invoice_number: pred='OICE' gt='INV-2026-1012'"
-      ]
-    }
-  ]
+  "weakness_examples": []
 }
