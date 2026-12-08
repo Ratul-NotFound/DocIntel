@@ -63,7 +63,39 @@ _DATE_FORMATS = (
 )
 
 _INV_NUM_RE = re.compile(
-    r"(?i)(?:invoice\s*(?:#|no\.?|number|id)?|inv\s*(?:#|no\.?)?)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-_/]{2,})"
+    r"(?i)\b(?:"
+    r"(?:invoice|inv)\s*(?:#|no(?:\.|\b)|number\b|id\b)\s*[:#\-]?\s*"
+    r"|(?:invoice|inv)\b\s*[:#]\s*"
+    r"|(?:invoice|inv)\b\s+(?:-\s*)?(?=[A-Z0-9\-_/]*\d)"
+    r")([A-Z0-9][A-Z0-9\-_/]{2,})"
+)
+_INV_NUM_STOPWORDS = frozenset(
+    {
+        "amount",
+        "bill",
+        "currency",
+        "date",
+        "details",
+        "due",
+        "for",
+        "from",
+        "id",
+        "n/a",
+        "net",
+        "no",
+        "none",
+        "null",
+        "num",
+        "number",
+        "oice",
+        "page",
+        "paid",
+        "status",
+        "subtotal",
+        "summary",
+        "tax",
+        "total",
+    }
 )
 _INV_DATE_RE = re.compile(
     r"(?i)(?:invoice\s*date|date\s*of\s*issue|issue\s*date|date)\s*[:\-]\s*(.+)$"
@@ -78,7 +110,7 @@ _TAX_RE = re.compile(
     r"([$€£¥]?\s*-?\d[\d,]*(?:\.\d+)?)"
 )
 _TOTAL_RE = re.compile(
-    r"(?i)(?<!sub)(?<!sub\s)(?<!line\s)\b(?:grand\s*total|amount\s*due|"
+    r"(?i)(?<!sub)(?<!sub-)(?<!sub\s)(?<!line-)(?<!line\s)\b(?:grand\s*total|amount\s*due|"
     r"balance\s*due|total\s*due|invoice\s*total|total)\b\s*[:\-]?\s*"
     r"([$€£¥]?\s*-?\d[\d,]*(?:\.\d+)?)"
 )
@@ -432,6 +464,17 @@ def _recompute_overall_confidence(inv: InvoiceExtractionSchema) -> None:
     inv.overall_confidence = round(sum(confs) / len(confs), 4) if confs else 0.0
 
 
+def _match_invoice_number(line: str) -> str | None:
+    """Extract an invoice number from a labeled line, rejecting header/generic words."""
+    m = _INV_NUM_RE.search(line)
+    if not m:
+        return None
+    candidate = m.group(1).strip()
+    if candidate.lower() in _INV_NUM_STOPWORDS:
+        return None
+    return candidate
+
+
 def _split_pages_by_invoice(pages: Sequence[ExtractionPage]) -> list[list[ExtractionPage]]:
     groups: list[list[ExtractionPage]] = []
     current_group: list[ExtractionPage] = []
@@ -440,12 +483,10 @@ def _split_pages_by_invoice(pages: Sequence[ExtractionPage]) -> list[list[Extrac
     for page in pages:
         found_num: str | None = None
         for line in page.text.splitlines():
-            m = _INV_NUM_RE.search(line)
-            if m:
-                candidate = m.group(1).strip()
-                if candidate.lower() not in {"number", "date", "total"}:
-                    found_num = candidate.lower()
-                    break
+            candidate = _match_invoice_number(line)
+            if candidate is not None:
+                found_num = candidate.lower()
+                break
         if (
             current_group
             and found_num is not None
@@ -497,16 +538,14 @@ def _extract_from_text_group(
                 first_non_header_line = (page.page_no, line, conf_heuristic)
 
             if inv.invoice_number.value is None:
-                m = _INV_NUM_RE.search(line)
-                if m:
-                    candidate = m.group(1).strip()
-                    if candidate.lower() not in {"number", "date", "total", "amount"}:
-                        inv.invoice_number = _make_field(
-                            candidate,
-                            page=page.page_no,
-                            snippet=line,
-                            confidence=conf_labeled,
-                        )
+                candidate = _match_invoice_number(line)
+                if candidate is not None:
+                    inv.invoice_number = _make_field(
+                        candidate,
+                        page=page.page_no,
+                        snippet=line,
+                        confidence=conf_labeled,
+                    )
 
             if inv.invoice_date.value is None:
                 m = _INV_DATE_RE.search(line)
@@ -589,9 +628,9 @@ def _extract_from_text_group(
 
             if inv.currency.value is None:
                 m_lbl = _CURRENCY_LABEL_RE.search(line)
-                if m_lbl and m_lbl.group(1) in _KNOWN_CURRENCIES:
+                if m_lbl:
                     inv.currency = _make_field(
-                        m_lbl.group(1),
+                        m_lbl.group(1).upper(),
                         page=page.page_no,
                         snippet=line,
                         confidence=conf_labeled,

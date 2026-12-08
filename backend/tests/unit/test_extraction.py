@@ -16,6 +16,7 @@ from app.extraction.fallback import RulesFallbackExtractor
 from app.extraction.gemini import GeminiExtractor, chunk_pages_for_llm, load_prompt
 from app.extraction.service import ExtractionOrchestrator
 from app.extraction.snippet_verify import verify_invoice_snippets
+from app.validation.rules import validate_invoice
 
 
 class _FakeModelsAPI:
@@ -419,3 +420,150 @@ def test_rules_fallback_spreadsheet_rows() -> None:
     for inv in result.invoices:
         _, failures = verify_invoice_snippets(inv, csv_pages)
         assert failures == []
+
+
+@pytest.mark.parametrize(
+    ("header_line", "inv_line", "expected_inv"),
+    [
+        ("INVOICE", "INVOICE #INV-2026-1001", "INV-2026-1001"),
+        ("TAX INVOICE", "Invoice No: INV-2026-1002", "INV-2026-1002"),
+        ("COMMERCIAL INVOICE", "Inv No: INV-2026-1003", "INV-2026-1003"),
+        ("INVOICE NUMBER", "Invoice: ABC-2026", "ABC-2026"),
+    ],
+)
+def test_rules_fallback_ignores_standalone_headers_and_generic_words(
+    header_line: str,
+    inv_line: str,
+    expected_inv: str,
+) -> None:
+    pages = [
+        ExtractionPage(
+            page_no=1,
+            method="text",
+            text=(
+                f"{header_line}\n"
+                "INVOICE DATE: 2026-11-15\n"
+                "INVOICE TAX: $10.00\n"
+                "INVOICE TOTAL: $110.00\n"
+                f"{inv_line}\n"
+                "Supplier: Acme Corp\n"
+                "Total: $110.00\n"
+                "Currency: USD\n"
+            ),
+        )
+    ]
+    result = RulesFallbackExtractor().extract(pages)
+    assert len(result.invoices) == 1
+    assert result.invoices[0].invoice_number.value == expected_inv
+
+
+def test_rules_fallback_two_page_invoice_with_standalone_header_not_split() -> None:
+    pages = [
+        ExtractionPage(
+            page_no=1,
+            method="text",
+            text=(
+                "INVOICE\n"
+                "Supplier: Acme Corp\n"
+                "INVOICE #INV-2026-1005\n"
+                "Invoice Date: 2026-11-15\n"
+                "Currency: USD\n"
+                "Cloud Compute Hosting 2 $500.00 $1,000.00\n"
+                "Continued on page 2...\n"
+            ),
+        ),
+        ExtractionPage(
+            page_no=2,
+            method="text",
+            text=(
+                "INVOICE #INV-2026-1005 - Page 2\n"
+                "Security Audit Retainer 1 $250.00 $250.00\n"
+                "Subtotal: $1,250.00\n"
+                "Tax: $100.00\n"
+                "Total: $1,350.00\n"
+            ),
+        ),
+    ]
+    result = RulesFallbackExtractor().extract(pages)
+    assert len(result.invoices) == 1
+    inv = result.invoices[0]
+    assert inv.invoice_number.value == "INV-2026-1005"
+    assert len(inv.line_items) == 2
+    assert inv.subtotal.value == Decimal("1250.00")
+    assert inv.total.value == Decimal("1350.00")
+
+
+def test_rules_fallback_sub_total_hyphenated_does_not_overwrite_grand_total() -> None:
+    pages = [
+        ExtractionPage(
+            page_no=1,
+            method="text",
+            text=(
+                "COMMERCIAL INVOICE\n"
+                "Vendor: Modern Pipe LLC\n"
+                "Inv No: INV-2026-2001\n"
+                "Date of Issue: 2026-11-18\n"
+                "Curr: USD\n"
+                "Cloud Compute Hosting | 2 | $500.00 | $1,000.00\n"
+                "Sub-Total: $1,000.00\n"
+                "Tax: $80.00\n"
+                "Grand Total: $1,080.00\n"
+            ),
+        )
+    ]
+    result = RulesFallbackExtractor().extract(pages)
+    assert len(result.invoices) == 1
+    inv = result.invoices[0]
+    assert inv.invoice_number.value == "INV-2026-2001"
+    assert inv.subtotal.value == Decimal("1000.00")
+    assert inv.tax.value == Decimal("80.00")
+    assert inv.total.value == Decimal("1080.00")
+
+
+def test_rules_fallback_explicit_invalid_currency_triggers_invalid_currency_rule() -> None:
+    pages = [
+        ExtractionPage(
+            page_no=1,
+            method="text",
+            text=(
+                "INVOICE\n"
+                "Supplier: Acme Corp\n"
+                "INVOICE #INV-2026-3001\n"
+                "Invoice Date: 2026-11-15\n"
+                "Currency: ZZZ\n"
+                "Service Item 1 100.00 100.00\n"
+                "Subtotal: 100.00\n"
+                "Total: 100.00\n"
+            ),
+        )
+    ]
+    result = RulesFallbackExtractor().extract(pages)
+    assert len(result.invoices) == 1
+    inv = result.invoices[0]
+    assert inv.currency.value == "ZZZ"
+    assert inv.currency.status == FieldStatus.FOUND
+
+    validation = validate_invoice(inv, today=date(2026, 11, 20))
+    codes = {issue.code for issue in validation.issues}
+    assert "INVALID_CURRENCY" in codes
+    assert "MISSING_FIELD" not in codes
+
+
+def test_rules_fallback_unlabeled_unknown_token_not_extracted_as_currency() -> None:
+    pages = [
+        ExtractionPage(
+            page_no=1,
+            method="text",
+            text=(
+                "INVOICE\n"
+                "Supplier: Acme Corp\n"
+                "INVOICE #INV-2026-3002\n"
+                "Invoice Date: 2026-11-15\n"
+                "Reference ZZZ ABC\n"
+                "Total: 100.00\n"
+            ),
+        )
+    ]
+    result = RulesFallbackExtractor().extract(pages)
+    assert len(result.invoices) == 1
+    assert result.invoices[0].currency.value is None
