@@ -84,3 +84,25 @@ If the retry also fails validation, processing terminates with `LLM_INVALID_OUTP
 | Version | Date | Summary |
 |---|---|---|
 | `invoice_v1` | 2026-12-08 | Initial production invoice extraction prompt with verbatim anti-hallucination directive, per-field `source.{page, snippet}` requirement, and stringified decimals. |
+
+---
+
+## Engineering & Multi-Agent Orchestration Prompt Pack
+
+In addition to the runtime extraction prompts above, the **DocIntel** repository was planned and implemented using a role-scoped Master Prompt Pack aligned with `.agents/rules/` and `.agents/workflows/`. Each phase enforced strict directory ownership (`01-roles.md`) and verification gates (`phase-gate.md`) before advancing:
+
+| Phase | Role | Scope & Prompt Objective | Primary Deliverables |
+|---|---|---|---|
+| **P0** | **A0 Architect** | Define system architecture, PostgreSQL 16 + `pgvector` DDL, REST API contract, ADRs, and contract-first Pydantic v2 schemas (`Decimal` serialized as strings, uniform `ErrorEnvelope`). | `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API.md`, `docs/DECISIONS.md`, `backend/app/core/schemas/` |
+| **P1** | **A1 Platform** | Build 5-service `docker-compose.yml`, SQLAlchemy 2 + Alembic migrations, `X-API-Key` auth middleware, Redis rate limiting, security headers, and initial upload/health routes. | `docker-compose.yml`, `backend/Dockerfile`, `backend/alembic/`, `backend/app/{api,core,db,services}/` |
+| **P1–P2** | **A2 Ingestion** | Implement type-routing ingestion pipeline (`ParsedDocument`) covering digital/mixed PDFs (`PyMuPDF` + 300 DPI fallback), OpenCV + Tesseract OCR with timeouts and `low_quality` flagging, multi-page TIFF, `XLSX`/`XLS`/`CSV`, and decompression guards. | `backend/app/pipeline/` |
+| **P2** | **A3 Intelligence** | Build `LLMProvider` (`GeminiExtractor` with `invoice_v1` + 1-shot repair + `llm_cache`, plus `RulesFallbackExtractor`), fuzzy `source.snippet` verification, 10 deterministic `Decimal` validation rules, cross-verification engine, and `all-MiniLM-L6-v2` hybrid RRF search. | `backend/app/{extraction,validation,search}/`, `docs/PROMPTS.md` |
+| **P3** | **A1 Platform** | Wire Celery `group`/`chord` 1000-page streaming orchestration, exponential backoff retries (`max_retries=3`), all 16 REST endpoints, and exported `backend/openapi.json`. | `backend/app/api/`, `backend/app/services/`, `backend/openapi.json` |
+| **P4** | **A4 Frontend** | Build Next.js App Router dashboard with server-side `/api/proxy/[...path]`, `openapi-typescript` client, Upload, Documents, Split-View Document Detail, Search, Review Queue, and Cross-Verify screens. | `frontend/` |
+| **P5** | **A5 QA / Eval** | Author `pytest` unit/integration suites, Playwright E2E flow, deterministic `107`-document synthetic generator/runner, measure metrics, and log bug handoffs (`docs/HANDOFFS.md`) until resolved. | `backend/tests/`, `frontend/tests/e2e/`, `eval/`, `docs/EVALUATION.md` |
+| **P6** | **A6 Docs & Release** | Produce grounded `README.md`, `docs/AI_DISCLOSURE.md`, full prompt catalog in `docs/PROMPTS.md`, and `docs/WALKTHROUGH_SCRIPT.md`, plus final repo hygiene & Compose verification. | `README.md`, `docs/AI_DISCLOSURE.md`, `docs/PROMPTS.md`, `docs/WALKTHROUGH_SCRIPT.md` |
+
+### Shared Constraints Injected into Every Phase Prompt
+1. **Contract First:** Never modify endpoint shapes or response models without updating `docs/API.md` and `backend/app/core/schemas/` first.
+2. **Zero Invented Values or Metrics:** Never fabricate extracted fields, test passes, Docker runs, or evaluation numbers; report gaps honestly.
+3. **Strict Ownership:** Agents edit only their owned paths (`01-roles.md`) and coordinate cross-boundary changes through `docs/HANDOFFS.md`.

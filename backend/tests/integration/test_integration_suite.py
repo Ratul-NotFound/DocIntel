@@ -15,6 +15,15 @@ from uuid import UUID, uuid4
 import openpyxl
 import pymupdf
 import pytest
+from fastapi import Depends
+from fastapi.testclient import TestClient
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import create_engine, event, select, text
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import Session, sessionmaker
+
 from app.api import deps
 from app.api.deps import get_db, get_redis_client, get_search_service
 from app.core.config import Settings, get_settings
@@ -36,14 +45,6 @@ from app.services.document_service import DocumentService
 from app.services.processing_service import ProcessingService
 from app.services.search_service import SearchService
 from app.services.worker_tasks import process_document_task
-from fastapi import Depends
-from fastapi.testclient import TestClient
-from pgvector.sqlalchemy import Vector
-from sqlalchemy import create_engine, event, select, text
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
-from sqlalchemy.ext.compiler import compiles
-from sqlalchemy.orm import Session, sessionmaker
 
 # ---------------------------------------------------------------------------
 # SQLite DDL compatibility adapters for local thread-safe integration runs
